@@ -113,6 +113,22 @@ for(const details of document.querySelectorAll('.document-details')){
  });
 }
 
+// Calendar arithmetic uses Beijing wall-clock parts, never the browser's local zone.
+const beijingClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+function activityCycle(now=new Date()){
+ const parts=Object.fromEntries(beijingClock.formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+ const wall=Date.UTC(parts.year,parts.month-1,parts.day,parts.hour,parts.minute,parts.second,now.getUTCMilliseconds());
+ const weekday=new Date(wall).getUTCDay(),sinceTuesday=(weekday+5)%7;
+ let boundary=Date.UTC(parts.year,parts.month-1,parts.day-sinceTuesday,23);
+ if(wall<boundary)boundary-=7*86400000;
+ const dates=[2,6,7].map(offset=>{const d=new Date(boundary+offset*86400000);return `${d.getUTCMonth()+1}.${d.getUTCDate()}`;});
+ return {text:dates.join('，'),untilNext:boundary+7*86400000-wall};
+}
+let activityTimer;
+function refreshActivityDates(){clearTimeout(activityTimer);const cycle=activityCycle();document.getElementById('activity-dates').textContent=cycle.text;if(!document.hidden)activityTimer=setTimeout(refreshActivityDates,Math.max(1,cycle.untilNext));}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(activityTimer);else refreshActivityDates();});
+refreshActivityDates();
+
 async function loadM7DftGuide(){const box=document.getElementById('guide-m7-dft');if(!box)return;try{const response=await fetch(new URL('data/m7-dft-guide.json',document.baseURI),{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.schemaVersion!==1||data.steps?.length!==5)throw Error('设置截图不完整');data.steps.forEach((step,i)=>{if(step.step!==i+1)throw Error('设置截图步骤不连续');validAsset(step.preview);validAsset(step.highResolution,true);});box.replaceChildren(planView('m7-dft',data,{guide:true}));}catch{box.replaceChildren(element('p','设置截图暂时无法显示，请刷新重试。','status error'));}}
 loadM7DftGuide();
 
