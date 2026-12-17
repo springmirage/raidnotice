@@ -125,7 +125,7 @@ function activityCycle(now=new Date()){
  return {text:dates.join('，'),untilNext:boundary+7*86400000-wall};
 }
 let activityTimer;
-function refreshActivityDates(){clearTimeout(activityTimer);const cycle=activityCycle();document.getElementById('activity-dates').textContent=cycle.text;if(!document.hidden)activityTimer=setTimeout(refreshActivityDates,Math.max(1,cycle.untilNext));}
+function refreshActivityDates(){clearTimeout(activityTimer);const dates=document.getElementById('activity-dates');if(!dates)return;const cycle=activityCycle();dates.textContent=cycle.text;if(!document.hidden)activityTimer=setTimeout(refreshActivityDates,Math.max(1,cycle.untilNext));}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(activityTimer);else refreshActivityDates();});
 refreshActivityDates();
 
